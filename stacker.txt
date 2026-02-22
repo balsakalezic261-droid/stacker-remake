@@ -1,0 +1,359 @@
+-- // TDS Stacker UI - SMALLER + ROUNDED + PERFECT DRAGGABLE
+-- // Compact version with enhanced rounded corners
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- // ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TDSStacker"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- // Main Frame - SMALLER (340x460) + MORE ROUNDED (24)
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 340, 0, 460)
+mainFrame.Position = UDim2.new(0.5, -170, 0.5, -230)
+mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 24)  -- MORE ROUNDED
+mainCorner.Parent = mainFrame
+
+-- // Outer glow (thinner for compact look)
+local outerStroke = Instance.new("UIStroke")
+outerStroke.Color = Color3.fromRGB(40, 40, 60)
+outerStroke.Thickness = 1.2
+outerStroke.Transparency = 0.5
+outerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+outerStroke.Parent = mainFrame
+
+-- // Header Bar - TALLER for better drag handle
+local headerFrame = Instance.new("Frame")
+headerFrame.Size = UDim2.new(1, 0, 0, 70)  -- Slightly taller
+headerFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
+headerFrame.BorderSizePixel = 0
+headerFrame.Parent = mainFrame
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 24)  -- Matches main
+headerCorner.Parent = headerFrame
+
+local headerStroke = Instance.new("UIStroke")
+headerStroke.Color = Color3.fromRGB(0, 120, 255)
+headerStroke.Thickness = 1.8
+headerStroke.Transparency = 0.2
+headerStroke.Parent = headerFrame
+
+-- // Title
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(0, 180, 0, 36)
+titleLabel.Position = UDim2.new(0, 18, 0, 12)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "TDS Stacker"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 26
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = headerFrame
+
+local titleGlow = Instance.new("UIStroke")
+titleGlow.Color = Color3.fromRGB(0, 120, 255)
+titleGlow.Thickness = 2.2
+titleGlow.Transparency = 0.5
+titleGlow.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+titleGlow.Parent = titleLabel
+
+-- // Minimize Button
+local minimizeButton = Instance.new("TextButton")
+minimizeButton.Size = UDim2.new(0, 30, 0, 30)
+minimizeButton.Position = UDim2.new(1, -42, 0, 18)
+minimizeButton.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+minimizeButton.Text = "−"
+minimizeButton.TextColor3 = Color3.fromRGB(180, 180, 200)
+minimizeButton.TextSize = 22
+minimizeButton.Font = Enum.Font.GothamBold
+minimizeButton.Parent = headerFrame
+
+local minCorner = Instance.new("UICorner")
+minCorner.CornerRadius = UDim.new(0, 8)
+minCorner.Parent = minimizeButton
+
+-- // Content Container - Adjusted for smaller size
+local contentFrame = Instance.new("ScrollingFrame")
+contentFrame.Size = UDim2.new(1, -20, 1, -90)
+contentFrame.Position = UDim2.new(0, 10, 0, 80)
+contentFrame.BackgroundTransparency = 1
+contentFrame.BorderSizePixel = 0
+contentFrame.ScrollBarThickness = 3
+contentFrame.ScrollBarImageColor3 = Color3.fromRGB(60, 60, 80)
+contentFrame.CanvasSize = UDim2.new(0, 0, 0, 700)
+contentFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+contentFrame.Parent = mainFrame
+
+-- // PERFECT Draggable (full header coverage)
+local dragging, dragStart, startPos, dragInput
+headerFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+headerFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- // Smooth Minimize
+local minimized = false
+minimizeButton.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    contentFrame.Visible = not minimized
+    TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quart), {
+        Size = minimized and UDim2.new(0, 340, 0, 70) or UDim2.new(0, 340, 0, 460)
+    }):Play()
+end)
+
+-- // Compact UI Creators
+local function createSection(parent, title, positionY)
+    local section = Instance.new("Frame")
+    section.Size = UDim2.new(1, -20, 0, 58)  -- Slightly smaller
+    section.Position = UDim2.new(0, 10, 0, positionY)
+    section.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+    section.BorderSizePixel = 0
+    section.Parent = parent
+    
+    local sectionCorner = Instance.new("UICorner")
+    sectionCorner.CornerRadius = UDim.new(0, 16)  -- More rounded
+    sectionCorner.Parent = section
+    
+    local sectionLabel = Instance.new("TextLabel")
+    sectionLabel.Size = UDim2.new(0.7, 0, 1, 0)
+    sectionLabel.Position = UDim2.new(0, 14, 0, 0)
+    sectionLabel.BackgroundTransparency = 1
+    sectionLabel.Text = title
+    sectionLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    sectionLabel.TextSize = 15
+    sectionLabel.Font = Enum.Font.GothamSemibold
+    sectionLabel.TextXAlignment = Enum.TextXAlignment.Left
+    sectionLabel.Parent = section
+    
+    return section
+end
+
+local function createToggle(parent, text, default, callback, positionY)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Size = UDim2.new(1, -20, 0, 46)  -- Compact
+    toggleFrame.Position = UDim2.new(0, 10, 0, positionY)
+    toggleFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+    toggleFrame.BorderSizePixel = 0
+    toggleFrame.Parent = parent
+    
+    local toggleCorner = Instance.new("UICorner")
+    toggleCorner.CornerRadius = UDim.new(0, 14)  -- More rounded
+    toggleCorner.Parent = toggleFrame
+    
+    local toggleLabel = Instance.new("TextLabel")
+    toggleLabel.Size = UDim2.new(0.65, 0, 1, 0)
+    toggleLabel.Position = UDim2.new(0, 14, 0, 0)
+    toggleLabel.BackgroundTransparency = 1
+    toggleLabel.Text = text
+    toggleLabel.TextColor3 = Color3.fromRGB(230, 230, 255)
+    toggleLabel.TextSize = 14
+    toggleLabel.Font = Enum.Font.Gotham
+    toggleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    toggleLabel.Parent = toggleFrame
+    
+    local toggleSwitch = Instance.new("TextButton")
+    toggleSwitch.Size = UDim2.new(0, 40, 0, 26)  -- Slightly smaller
+    toggleSwitch.Position = UDim2.new(1, -50, 0.5, -13)
+    toggleSwitch.BackgroundColor3 = default and Color3.fromRGB(0, 160, 100) or Color3.fromRGB(50, 50, 60)
+    toggleSwitch.Text = ""
+    toggleSwitch.Font = Enum.Font.Gotham
+    toggleSwitch.TextSize = 14
+    toggleSwitch.Parent = toggleFrame
+    
+    local switchCorner = Instance.new("UICorner")
+    switchCorner.CornerRadius = UDim.new(0, 13)
+    switchCorner.Parent = toggleSwitch
+    
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.new(0, 20, 0, 20)
+    knob.Position = default and UDim2.new(1, -22, 0.5, -10) or UDim2.new(0, 3, 0.5, -10)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.Parent = toggleSwitch
+    
+    local knobCorner = Instance.new("UICorner")
+    knobCorner.CornerRadius = UDim.new(0, 10)
+    knobCorner.Parent = knob
+    
+    local enabled = default
+    toggleSwitch.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        TweenService:Create(toggleSwitch, TweenInfo.new(0.2), {
+            BackgroundColor3 = enabled and Color3.fromRGB(0, 160, 100) or Color3.fromRGB(50, 50, 60)
+        }):Play()
+        TweenService:Create(knob, TweenInfo.new(0.2), {
+            Position = enabled and UDim2.new(1, -22, 0.5, -10) or UDim2.new(0, 3, 0.5, -10)
+        }):Play()
+        callback(enabled)
+    end)
+    
+    return toggleFrame
+end
+
+-- // Build Compact UI
+local yPos = 8
+
+createSection(contentFrame, "Mercenary Base", yPos)
+yPos = yPos + 68
+
+createToggle(contentFrame, "Enable Stacking", false, function(v) print("Stacking:", v) end, yPos)
+yPos = yPos + 58
+
+createToggle(contentFrame, "Auto Upgrade", false, function(v) print("Auto Upgrade:", v) end, yPos)
+yPos = yPos + 58
+
+-- Limit (compact)
+local limitFrame = Instance.new("Frame")
+limitFrame.Size = UDim2.new(1, -20, 0, 46)
+limitFrame.Position = UDim2.new(0, 10, 0, yPos)
+limitFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+limitFrame.BorderSizePixel = 0
+limitFrame.Parent = contentFrame
+
+local limitCorner = Instance.new("UICorner")
+limitCorner.CornerRadius = UDim.new(0, 14)
+limitCorner.Parent = limitFrame
+
+local limitLabel = Instance.new("TextLabel")
+limitLabel.Size = UDim2.new(1, 0, 1, 0)
+limitLabel.Position = UDim2.new(0, 14, 0, 0)
+limitLabel.BackgroundTransparency = 1
+limitLabel.Text = "Limit: Level 5"
+limitLabel.TextColor3 = Color3.fromRGB(100, 180, 255)
+limitLabel.TextSize = 14
+limitLabel.Font = Enum.Font.GothamSemibold
+limitLabel.TextXAlignment = Enum.TextXAlignment.Left
+limitLabel.Parent = limitFrame
+yPos = yPos + 58
+
+-- Path (compact)
+local pathFrame = Instance.new("Frame")
+pathFrame.Size = UDim2.new(1, -20, 0, 46)
+pathFrame.Position = UDim2.new(0, 10, 0, yPos)
+pathFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+pathFrame.BorderSizePixel = 0
+pathFrame.Parent = contentFrame
+
+local pathCorner = Instance.new("UICorner")
+pathCorner.CornerRadius = UDim.new(0, 14)
+pathCorner.Parent = pathFrame
+
+local pathLabel = Instance.new("TextLabel")
+pathLabel.Size = UDim2.new(1, 0, 1, 0)
+pathLabel.Position = UDim2.new(0, 14, 0, 0)
+pathLabel.BackgroundTransparency = 1
+pathLabel.Text = "Target Path: 1"
+pathLabel.TextColor3 = Color3.fromRGB(100, 180, 255)
+pathLabel.TextSize = 14
+pathLabel.Font = Enum.Font.GothamSemibold
+pathLabel.TextXAlignment = Enum.TextXAlignment.Left
+pathLabel.Parent = pathFrame
+yPos = yPos + 58
+
+-- Buttons (compact height)
+local upgradeButton = Instance.new("TextButton")
+upgradeButton.Size = UDim2.new(1, -20, 0, 50)
+upgradeButton.Position = UDim2.new(0, 10, 0, yPos)
+upgradeButton.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+upgradeButton.Text = "UPGRADE ONCE"
+upgradeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+upgradeButton.TextSize = 15
+upgradeButton.Font = Enum.Font.GothamBold
+upgradeButton.Parent = contentFrame
+
+local upgradeCorner = Instance.new("UICorner")
+upgradeCorner.CornerRadius = UDim.new(0, 16)
+upgradeCorner.Parent = upgradeButton
+
+upgradeButton.MouseButton1Click:Connect(function()
+    TweenService:Create(upgradeButton, TweenInfo.new(0.08), {Size = UDim2.new(1, -25, 0, 46)}):Play()
+    task.wait(0.08)
+    TweenService:Create(upgradeButton, TweenInfo.new(0.08), {Size = UDim2.new(1, -20, 0, 50)}):Play()
+    print("Upgrade Once!")
+end)
+yPos = yPos + 65
+
+local sellButton = Instance.new("TextButton")
+sellButton.Size = UDim2.new(1, -20, 0, 50)
+sellButton.Position = UDim2.new(0, 10, 0, yPos)
+sellButton.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+sellButton.Text = "SELL ALL SELECTED"
+sellButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+sellButton.TextSize = 15
+sellButton.Font = Enum.Font.GothamBold
+sellButton.Parent = contentFrame
+
+local sellCorner = Instance.new("UICorner")
+sellCorner.CornerRadius = UDim.new(0, 16)
+sellCorner.Parent = sellButton
+
+sellButton.MouseButton1Click:Connect(function()
+    TweenService:Create(sellButton, TweenInfo.new(0.08), {Size = UDim2.new(1, -25, 0, 46)}):Play()
+    task.wait(0.08)
+    TweenService:Create(sellButton, TweenInfo.new(0.08), {Size = UDim2.new(1, -20, 0, 50)}):Play()
+    print("Sell All!")
+end)
+yPos = yPos + 65
+
+-- Status (compact)
+local upgradingLabel = Instance.new("TextLabel")
+upgradingLabel.Size = UDim2.new(1, -20, 0, 22)
+upgradingLabel.Position = UDim2.new(0, 10, 0, yPos)
+upgradingLabel.BackgroundTransparency = 1
+upgradingLabel.Text = "Upgrading: Lv2 → 3"
+upgradingLabel.TextColor3 = Color3.fromRGB(100, 180, 255)
+upgradingLabel.TextSize = 13
+upgradingLabel.Font = Enum.Font.GothamSemibold
+upgradingLabel.TextXAlignment = Enum.TextXAlignment.Left
+upgradingLabel.Parent = contentFrame
+yPos = yPos + 30
+
+local progressLabel = Instance.new("TextLabel")
+progressLabel.Size = UDim2.new(1, -20, 0, 20)
+progressLabel.Position = UDim2.new(0, 10, 0, yPos)
+progressLabel.BackgroundTransparency = 1
+progressLabel.Text = "1/3 Done (Limit: 3)"
+progressLabel.TextColor3 = Color3.fromRGB(220, 100, 100)
+progressLabel.TextSize = 12
+progressLabel.Font = Enum.Font.Gotham
+progressLabel.TextXAlignment = Enum.TextXAlignment.Left
+progressLabel.Parent = contentFrame
+
+contentFrame.CanvasSize = UDim2.new(0, 0, 0, yPos + 40)
+
+print("COMPACT TDS Stacker LOADED! 🔥 Smaller + Rounder + Perfect Drag")
